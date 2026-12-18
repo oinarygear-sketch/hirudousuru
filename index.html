@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>昼どうする</title>
+<meta name="claude:search" content="昼ごはんの気分をアキネーターのような質問で当てるアプリ。はい・いいえで答えていくと食べたいジャンルを特定し、近くの候補店をGoogleマップで開ける。赤い背景に丼のイラストのスマホ向け画面。ランチ診断、ご飯決めツール。">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="昼どうする">
+<meta name="theme-color" content="#d93a26">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<style>
+/* 07鉄瓶ゴシック (Apache License 2.0) をjsDelivr(npm: @fontpkg/07-tetsubin-gothic)から読み込み */
+@font-face{font-family:"Tetsubin";src:url(https://cdn.jsdelivr.net/npm/@fontpkg/07-tetsubin-gothic@1.1.0/07%E9%89%84%E7%93%B6%E3%82%B4%E3%82%B7%E3%83%83%E3%82%AF.otf) format("opentype");font-display:swap}
+:root{color-scheme:light dark;--red:#d93a26;--egg:#ffd23f;--ink:#2a1208;--paper:light-dark(#fff8ee,#2a1712);--txt:light-dark(#2a1208,#fbefe4);--sub:light-dark(#7a5848,#c9a998);--line:light-dark(#f0dcc8,#4a2c22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--red);color:var(--txt);font:16px/1.55 "Tetsubin","Hiragino Sans","Hiragino Kaku Gothic ProN",system-ui,sans-serif;overflow-x:clip;font-synthesis:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer;border:0}
+button:focus-visible,a:focus-visible{outline:3px solid var(--egg);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 18px)}
+header{display:flex;align-items:center;justify-content:space-between;color:#fff}
+header h1{font-size:22px;margin:0;font-weight:900;letter-spacing:.02em}
+header button{background:rgba(255,255,255,.18);color:#fff;border-radius:999px;padding:8px 14px;font-size:14px;min-height:40px}
+#hero{display:flex;justify-content:center;padding:6px 0 0}
+#hero svg{width:min(62vw,240px);height:auto;transition:width .3s}
+body:not([data-phase=start]) #hero svg{width:min(30vw,118px)}
+.steam path{animation:st 2.4s ease-in-out infinite;transform-origin:center}
+.steam path:nth-child(2){animation-delay:.5s}.steam path:nth-child(3){animation-delay:1s}
+@keyframes st{0%{opacity:0;transform:translateY(8px)}40%{opacity:.9}100%{opacity:0;transform:translateY(-10px)}}
+.card{background:var(--paper);border-radius:28px;padding:22px 20px;margin-top:-6px;box-shadow:0 10px 30px rgba(60,10,0,.25);flex:1;display:flex;flex-direction:column}
+.meta{display:flex;justify-content:space-between;color:var(--sub);font-size:13px;margin-bottom:6px}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-bottom:18px}
+.bar i{display:block;height:100%;background:var(--egg);border-radius:9px;transition:width .4s}
+.q{font-size:clamp(24px,7vw,32px);line-height:1.3;font-weight:900;margin:4px 0 22px}
+.ans{display:grid;gap:10px}
+.ans button{min-height:54px;border-radius:16px;font-size:17px;font-weight:700;background:light-dark(#fff,#3a221a);color:var(--txt);border:2px solid var(--line);text-align:left;padding:0 18px;display:flex;align-items:center;gap:12px}
+.ans button:active{transform:scale(.98)}
+.ans button b{width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:14px;color:#fff}
+.y b{background:#2f9e5b}.py b{background:#8cc56a}.dk b{background:#b9a59a}.pn b{background:#f0a04b}.n b{background:var(--red)}
+.foot{display:flex;justify-content:space-between;margin-top:auto;padding-top:16px}
+.ghost{background:none;color:var(--sub);font-size:14px;min-height:44px;padding:0 4px}
+.big{font-size:clamp(30px,9vw,42px);font-weight:900;line-height:1.1;margin:6px 0 4px}
+.lead{color:var(--sub);margin:0 0 18px}
+.pri{background:var(--red);color:#fff;min-height:56px;border-radius:16px;font-size:18px;font-weight:700;width:100%;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.sec{background:var(--egg);color:var(--ink);min-height:52px;border-radius:16px;font-size:16px;font-weight:700;width:100%;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chips button{background:light-dark(#fff,#3a221a);border:2px solid var(--line);color:var(--txt);border-radius:999px;padding:8px 14px;min-height:44px;font-size:14px}
+.chip{display:inline-flex}.chip button:first-child{border-radius:999px 0 0 999px;border-right:0}.chip .x{border-radius:0 999px 999px 0;padding:8px 12px;color:var(--sub)}
+.small{font-size:13px;color:var(--sub)}
+.shops{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px}
+.shops li{border:2px solid var(--line);border-radius:18px;padding:14px 16px;background:light-dark(#fff,#3a221a)}
+.shops h3{margin:0;font-size:18px;line-height:1.3}
+.shops .d{color:var(--sub);font-size:13px;margin:2px 0 10px}
+.shops .l{display:flex;gap:8px;flex-wrap:wrap}
+.shops a{flex:1 1 140px;min-height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;text-decoration:none}
+.shops a.g{background:var(--red);color:#fff}.shops a.w{background:var(--line);color:var(--txt)}
+.tag{display:inline-block;background:var(--egg);color:var(--ink);border-radius:6px;font-size:12px;padding:1px 7px;margin-left:6px;vertical-align:middle}
+.spin{width:36px;height:36px;border:4px solid var(--line);border-top-color:var(--red);border-radius:50%;animation:sp 1s linear infinite;margin:24px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+.why{margin-top:14px;font-size:13px;color:var(--sub)}
+.why summary{cursor:pointer;min-height:36px}
+</style>
+<div id="app">
+  <header><h1>昼どうする</h1><button id="reset" type="button">最初から</button></header>
+  <div id="hero">
+    <svg viewBox="0 0 240 170" aria-hidden="true">
+      <g class="steam" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85">
+        <path d="M90 52c-10-12 10-18 0-32"/><path d="M120 48c-10-12 10-18 0-32"/><path d="M150 52c-10-12 10-18 0-32"/>
+      </g>
+      <ellipse cx="120" cy="86" rx="98" ry="22" fill="#ffd23f"/>
+      <path d="M26 86c6 46 44 70 94 70s88-24 94-70z" fill="#2a1208"/>
+      <path d="M40 104c20 6 140 6 160 0" stroke="#d93a26" stroke-width="7" fill="none"/>
+      <path d="M54 128h132" stroke="#d93a26" stroke-width="5" stroke-dasharray="10 12" stroke-linecap="round"/>
+      <ellipse cx="96" cy="82" rx="20" ry="10" fill="#fff"/><circle cx="96" cy="82" r="6" fill="#f39c12"/>
+      <path d="M130 74c14-4 30-2 40 6-12 6-28 6-40-6z" fill="#e9805a"/>
+      <path d="M186 18l-60 66M204 26l-70 60" stroke="#c8915a" stroke-width="6" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <section class="card" id="card" aria-live="polite"></section>
+</div>
+<script type="module">
+{
+/* ===== 属性（＝質問）===== */
+const Q={
+ N:["麺をすすりたい気分？",0],R:["お米をしっかり食べたい？",0],B:["パンや粉もの（ナン・生地）の気分？",0],
+ H:["温かいものが食べたい？",7],V:["お腹ペコペコ？ガッツリいきたい？",5],O:["こってり・脂っこいのもアリ？",5],
+ S:["辛いものが食べたい？",1],M:["肉を食べたい？",4],F:["魚介・海鮮の気分？",1],G:["野菜をたっぷり摂りたい？",3],
+ J:["和の味（だし・醤油）が恋しい？",1],C:["中華っぽい味が欲しい？",0],W:["洋食・イタリアン寄り？",0],
+ E:["スパイスやハーブの効いたアジア・エスニック系？",0],U:["スープや汁物があってほしい？",2],K:["揚げ物いきたい？",1],
+ Q:["さっと15分くらいで済ませたい？",5],Y:["1,000円以内に収めたい？",5],Z:["座ってゆっくりしたい？",5],
+ D:["チーズやクリームのまろやかさが欲しい？",1],A:["味噌の風味が恋しい？",1],P:["トマトの酸味・うまみが欲しい？",1],I:["卵・とろとろ系の気分？",1],
+ d:["丼ぶりでかき込みたい？",1],c:["鶏肉の気分？",1],p:["豚肉の気分？",1],f:["太くてもちもちした麺がいい？",0],
+ s:["澄んだ・あっさりしたスープがいい？",1],h:["パクチーやハーブの香りが欲しい？",0],t:["手で持ってかぶりつきたい？",0],b:["肉の塊をしっかり噛みしめたい？",1],T:["甘辛いタレ・照り焼き系の味？",3],X:["酸味・さっぱり感が欲しい？",2]
+};
+const KEYS=Object.keys(Q);
+/* ===== ジャンル：名前|Googleマップ検索語|OSM cuisine|店名パターン|属性(0-9) ===== */
+const RAW=`醤油ラーメン（あっさり）|ラーメン|ramen;noodle|ラーメン|らーめん|拉麺|中華そば|N9 H9 V5 O4 M5 J5 C4 U9 Q8 Y7 Z2 X2 I3 p5 f3 s9
+豚骨・家系ラーメン|家系ラーメン 豚骨ラーメン|ramen|家系|豚骨|とんこつ|ラーメン|らーめん|N9 H9 V9 O9 M6 J4 C3 U9 Q8 Y7 Z2 G1 p7 f6 s0
+味噌ラーメン|味噌ラーメン|ramen|味噌|みそ|ラーメン|N9 H9 V7 O7 M5 J5 C3 U9 Q7 Y7 Z2 G4 A9 p5 f6 s2
+担々麺|担々麺|ramen;chinese;sichuan|担々|坦々|担担|タンタン|N9 H9 V6 O7 S8 M5 C8 U8 Q7 Y6 Z3 A3 p5 f4 s1
+つけ麺|つけ麺|ramen|つけ麺|N9 H5 V8 O7 M5 J5 C2 U6 Q7 Y6 Z2 X4 I3 p5 f8 s2
+油そば・まぜそば|油そば まぜそば|ramen|油そば|まぜそば|N9 H7 V8 O9 M6 J5 C2 U0 Q9 Y8 Z1 T6 I6 p5 f7
+うどん|うどん|udon|うどん|饂飩|丸亀|N9 H8 V4 O2 M2 J9 U8 Q9 Y9 Z3 G4 K3 T3 I4 f9 s8
+そば|蕎麦|soba|そば|蕎麦|N9 H5 V3 O1 M2 F3 J9 U6 Q9 Y8 Z3 G6 X5 f2 s7
+ちゃんぽん・皿うどん|ちゃんぽん|chinese;noodle|ちゃんぽん|リンガーハット|長崎|N9 H9 V6 O5 M4 F5 G8 C6 J4 U8 Q7 Y7 Z4 f6 s3
+冷麺|冷麺|korean|冷麺|N9 H0 V4 O2 S5 M4 E8 U8 Q6 Y5 Z5 X9 f2 s8
+フォー・ベトナム料理|フォー ベトナム料理|vietnamese|フォー|ベトナム|N9 R3 H8 V3 O2 M5 G7 E9 U9 Q6 Y5 Z5 X7 c4 f3 s9 h9
+クリームパスタ|パスタ|italian;pasta|パスタ|スパゲ|イタリア|トラットリア|N9 H8 V6 O7 M4 F3 W9 D9 Q5 Y4 Z7 I4 P1 f4
+トマト・オイル系パスタ|パスタ|italian;pasta|パスタ|スパゲ|イタリア|N9 H8 V5 O5 M3 F4 G5 W9 D3 Q5 Y4 Z7 X6 S3 P9 f4
+ピザ|ピザ|pizza;italian|ピザ|ピッツァ|ピッツェリア|B9 H8 V7 O7 M4 W9 D9 Q4 Y3 Z8 G3 P8 t7
+ハンバーガー|ハンバーガー|burger|バーガー|マクドナルド|モスバーガー|B9 H6 V8 O8 M9 W8 D5 K6 Q8 Y5 Z3 T5 P4 c2 t9
+サンドイッチ・パン|サンドイッチ ベーカリー|sandwich;bakery;bagel|サンド|ベーカリー|ブーランジェリー|ベーグル|パン屋|B9 H3 V3 O3 M4 G5 W7 D4 Q9 Y6 Z4 X3 I5 t9
+日本のカレー（カツカレー等）|カレー|curry;japanese_curry|カレー|ココイチ|R9 H9 V8 O6 S5 M6 J6 W3 Q9 Y8 Z2 K4 T4 I2 d3
+インドカレー・ナン|インドカレー|indian;nepalese|インド|ネパール|ナン|B7 R4 H9 V7 O6 S7 M6 E9 D5 Q5 Y6 Z6 G4 c6 h5
+スープカレー|スープカレー|curry;soup|スープカレー|R7 H9 V6 O4 S7 M6 G9 E5 J4 U9 Q4 Y4 Z6 c7 h5
+タイ料理（ガパオ・グリーンカレー）|タイ料理|thai|タイ|ガパオ|R8 N3 H8 V5 O5 S8 M6 F4 G5 E9 U4 Q5 Y5 Z6 X7 T4 I5 d5 c6 h9
+韓国料理（スンドゥブ・ビビンバ）|韓国料理|korean|韓国|スンドゥブ|ビビンバ|R8 H8 V6 O5 S8 M5 F3 G7 E8 U7 Q5 Y5 Z6 A4 I6 d5 p4 h2
+焼肉ランチ|焼肉 ランチ|barbecue;yakiniku;korean_barbecue|焼肉|ホルモン|R8 H9 V9 O8 M9 E5 J4 Q4 Y4 Z7 T8 d2 b8
+牛丼|牛丼|beef_bowl;donburi|牛丼|吉野家|松屋|すき家|R9 H8 V7 O5 M9 J9 Q9 Y9 Z1 T9 I4 d9
+カツ丼・親子丼|カツ丼 親子丼|donburi;japanese|丼|かつや|なか卯|R9 H9 V8 O6 M8 J9 K6 Q7 Y7 Z3 T8 I9 d9 c6 p6
+とんかつ定食|とんかつ|tonkatsu|とんかつ|豚カツ|とん勝|R8 H8 V9 O8 M9 J9 K9 U5 Q5 Y4 Z6 G4 T4 p9 b7
+唐揚げ定食|唐揚げ 定食|karaage;chicken;japanese|唐揚|からあげ|から揚|からやま|R8 H8 V8 O8 M8 J8 K9 U5 Q7 Y7 Z4 T4 c9 b5
+天ぷら・天丼|天丼 天ぷら|tempura|天ぷら|天丼|天麩羅|てんや|R8 H8 V6 O7 F7 G5 J9 K9 Q5 Y5 Z5 T6 d6
+寿司|寿司|sushi|寿司|鮨|すし|スシロー|R8 H1 V4 O2 F9 G4 J9 Q6 Y3 Z6 X5
+海鮮丼|海鮮丼|seafood;sushi;donburi|海鮮|鮮魚|魚河岸|R9 H1 V6 O2 F9 G4 J9 Q7 Y4 Z5 X4 d9
+焼き魚・和定食|定食 焼き魚|japanese;regional|定食|食堂|大戸屋|やよい軒|R9 H8 V5 O3 M2 F9 G8 J9 U8 Q6 Y6 Z6 X3 A5 I3 s6
+うなぎ|うなぎ|unagi;japanese|うなぎ|鰻|R9 H8 V6 O6 F8 J9 Q4 Y0 Z8 T9 d8
+中華定食（麻婆・回鍋肉）|中華料理|chinese;sichuan|中華|飯店|菜館|R9 H9 V8 O8 S6 M8 G4 C9 U5 Q7 Y7 Z4 T6 A3 d2 p6
+餃子・炒飯|餃子 炒飯|chinese;dumpling;gyoza|餃子|王将|日高屋|R7 B5 H9 V8 O8 M7 C9 U4 Q8 Y8 Z3 K3 p6
+ハンバーグ|ハンバーグ|steak_house;western;hamburg|ハンバーグ|R6 B3 H9 V8 O8 M9 W8 D3 Q5 Y4 Z7 T6 I3 b1
+ステーキ|ステーキ|steak_house|ステーキ|R5 H9 V9 O7 M9 W8 Q4 Y2 Z7 b9
+オムライス・洋食|洋食 オムライス|western;japanese_western|洋食|オムライス|グリル|R9 H8 V6 O6 M4 W8 J3 D5 Q5 Y5 Z6 T7 P7 I9
+お好み焼き・たこ焼き|お好み焼き|okonomiyaki;takoyaki|お好み|たこ焼|もんじゃ|B9 H9 V7 O7 M5 F3 G4 J9 Q5 Y7 Z6 T9 K2 p5 t1
+サラダボウル|サラダ|salad;healthy|サラダ|R2 G9 H2 V3 O1 M4 F3 W5 Q8 Y3 Z4 X8 c5 h4
+カフェごはん|カフェ ランチ|coffee_shop;cafe|カフェ|珈琲|R4 B5 H5 V3 O3 G6 W6 D4 Q2 Y3 Z9 X4
+ケバブ・中東料理|ケバブ|kebab;turkish;middle_eastern|ケバブ|トルコ|B7 R3 H7 V7 O6 S5 M9 G4 E9 Q9 Y8 Z1 T4 c5 h5 t9 b4
+タコス・メキシカン|タコス|mexican;tex-mex|タコス|メキシカン|ブリトー|B6 R4 H7 V6 O6 S7 M8 G5 E7 W4 D5 Q6 Y4 Z5 X6 P6 c4 h6 t9
+フライドチキン|フライドチキン|chicken;fried_chicken|チキン|ケンタッキー|H8 V7 O9 M9 W6 K9 Q9 Y7 Z3 c9 t9 b6
+スープ専門店|スープ|soup|スープ|B4 H9 V2 O3 G8 W5 U9 Q8 Y5 Z4 D4 P5 s4`;
+const FOODS=RAW.split("\n").map((l,i)=>{const p=l.split("|");const a={};for(const k of KEYS)a[k]=Q[k][1]/9;
+ p[p.length-1].split(" ").forEach(t=>a[t[0]]=+t.slice(1)/9);
+ return{i,name:p[0],q:p[1],cu:p[2].split(";"),re:new RegExp(p.slice(3,-1).join("|")),a}});
+
+/* ===== 推論エンジン（ベイズ更新＋情報量最大の質問選択）===== */
+const ANS=[[1,"はい","y","✓"],[.75,"たぶんそう","py","○"],[null,"わからない／どっちでも","dk","−"],[.25,"たぶん違う","pn","△"],[0,"いいえ","n","✕"]];
+const SIG=.28,FLOOR=.06,lik=(a,v)=>FLOOR+Math.exp(-((a-v)**2)/(2*SIG*SIG));
+/* 事前確率: 外食ランチ平均予算(約1,200円)を大きく超える高価格帯は最初は出にくく + この端末での選択・却下の履歴 */
+const LKEY="hiru.learn",learn=(()=>{try{return JSON.parse(localStorage.getItem(LKEY))||{c:{},r:{}}}catch(e){return{c:{},r:{}}}})();
+const saveLearn=()=>{try{localStorage.setItem(LKEY,JSON.stringify(learn))}catch(e){}};
+const note=(f,kind)=>{learn[kind][f.name]=(learn[kind][f.name]||0)+1;saveLearn()};
+const prior=f=>(.4+.6*Math.min(1,f.a.Y/.5))*(1+.25*Math.min(learn.c[f.name]||0,8))/(1+.6*Math.min(learn.r[f.name]||0,5));
+let st;
+const fresh=()=>({phase:"start",hist:[],rej:[],sinceGuess:99,guess:null});
+function post(){const p=FOODS.map(f=>st.rej.includes(f.i)?0:prior(f));
+ for(const[k,a]of st.hist){if(a===null||a===undefined)continue;
+  FOODS.forEach((f,j)=>p[j]*=lik(a,f.a[k]))}
+ const s=p.reduce((x,y)=>x+y,0)||1;return p.map(x=>x/s)}
+const ent=p=>-p.reduce((s,x)=>x>0?s+x*Math.log2(x):s,0);
+function expEnt(p,fl){/* fl: 回答ごとの尤度関数の配列 → 回答後エントロピーの期待値 */
+ let e=0,tot=0;for(const L of fl){const q=p.map((x,j)=>x*L(FOODS[j]));const pa=q.reduce((s,x)=>s+x,0);tot+=pa;if(pa>0)e+=pa*ent(q.map(x=>x/pa))}return e/tot}
+function nextQ(p){const asked=new Set(st.hist.map(h=>h[0]));
+ const cand=KEYS.filter(k=>!asked.has(k)).map(k=>[k,[1,.75,.25,0].map(a=>f=>lik(a,f.a[k]))]);
+ if(!cand.length)return null;
+ const sc=cand.map(([k,fl])=>[k,expEnt(p,fl)]).sort((a,b)=>a[1]-b[1]);
+ nextQ.gain=ent(p)-sc[0][1];/* これ以上聞いて絞れる量(bit) */
+ const top=st.hist.length===0?sc.slice(0,3):sc.slice(0,1);return top[Math.floor(Math.random()*top.length)][0]}
+function ranked(p){return p.map((x,j)=>[x,FOODS[j]]).filter(r=>r[0]>0).sort((a,b)=>b[0]-a[0])}
+function confident(p){const r=ranked(p);if(!r.length)return false;const[a,b]=[r[0][0],r[1]?.[0]||0];
+ return st.hist.length>=6&&st.sinceGuess>=2&&a>=.8&&a>=b*5}
+
+/* ===== 画面 ===== */
+const card=document.getElementById("card"),esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const gmap=q=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);
+function save(){window.claude?.hot?.snapshot?.(()=>st)}
+function render(){save();document.body.dataset.phase=st.phase;const p=post();
+ if(st.phase==="start"){card.innerHTML=`<p class="big" style="margin-bottom:22px">今食べたいものは？</p><button class="pri" id="go">はじめる</button><p class="small" style="margin-top:14px">全${FOODS.length}ジャンルから推理します。</p>`;
+  card.querySelector("#go").onclick=()=>{st.phase="ask";render()};return}
+ if(st.phase==="ask"){const r=ranked(p);
+  if(!r.length){st.rej=[];}
+  if(confident(p)){st.phase="guess";st.guess=r[0][1].i;return render()}
+  const k=nextQ(p);
+  if(k&&st.hist.length>=6&&st.sinceGuess>=2&&nextQ.gain<.05&&r.length){st.phase="guess";st.guess=r[0][1].i;return render()}
+  if(!k){if(r.length){st.phase="guess";st.guess=r[0][1].i;return render()}}
+  const n=st.hist.length+1,conf=Math.round((r[0]?.[0]||0)*100);
+  card.innerHTML=`<div class="meta"><span>質問 ${n}</span><span>確信度 ${conf}%</span></div><div class="bar"><i style="width:${Math.min(100,conf/0.8)}%"></i></div>
+  <p class="q">${esc(Q[k][0])}</p><div class="ans">${ANS.map((a,i)=>`<button type="button" class="${a[2]}" data-i="${i}"><b>${a[3]}</b>${a[1]}</button>`).join("")}</div>
+  <div class="foot"><button type="button" class="ghost" id="back" ${st.hist.length?"":"disabled"}>← ひとつ戻る</button><button type="button" class="ghost" id="peek">今の予想を見る</button></div>`;
+  card.querySelectorAll(".ans button").forEach(b=>b.onclick=()=>{st.hist.push([k,ANS[+b.dataset.i][0]]);st.sinceGuess++;render()});
+  card.querySelector("#back").onclick=()=>{st.hist.pop();render()};
+  card.querySelector("#peek").onclick=()=>{if(r.length){st.phase="guess";st.guess=r[0][1].i;render()}};return}
+ if(st.phase==="guess"){const f=FOODS[st.guess],r=ranked(p).filter(x=>x[1].i!==f.i).slice(0,3);
+  card.innerHTML=`<p class="small">${st.hist.length}問で推理しました</p><p class="lead" style="margin:4px 0 0">あなたが今食べたいのは…</p><p class="big">${esc(f.name)}</p><p class="lead">でしょう？</p>
+  <button class="pri" id="ok">それ！近くの店を探す</button><div class="row"><button class="sec" id="ng">ちがう</button><button class="sec" id="more">もっと聞いて</button></div>
+  ${r.length?`<p class="small" style="margin:18px 0 0">それとも、こっち？</p><div class="chips">${r.map(x=>`<span class="chip"><button type="button" data-i="${x[1].i}">${esc(x[1].name)}</button><button type="button" class="x" data-x="${x[1].i}" aria-label="${esc(x[1].name)}は今日ナシ">✕</button></span>`).join("")}</div><p class="small" style="margin-top:8px">✕で今日はナシ（次回からも出にくくなります）</p>`:""}`;
+  card.querySelector("#ok").onclick=()=>{note(f,"c");st.phase="result";render()};
+  card.querySelector("#ng").onclick=()=>{note(f,"r");st.rej.push(f.i);st.sinceGuess=0;st.phase="ask";render()};
+  card.querySelector("#more").onclick=()=>{st.sinceGuess=0;st.phase="ask";render()};
+  card.querySelectorAll(".chips [data-i]").forEach(b=>b.onclick=()=>{st.guess=+b.dataset.i;note(FOODS[st.guess],"c");st.phase="result";render()});
+  card.querySelectorAll(".chips [data-x]").forEach(b=>b.onclick=()=>{const g=FOODS[+b.dataset.x];note(g,"r");st.rej.push(g.i);render()});return}
+ if(st.phase==="result")return result(FOODS[st.guess],ranked(p))}
+
+/* ===== 近くの店（位置情報＋OpenPOI API）===== */
+function getPos(){return new Promise((ok,ng)=>{if(!navigator.geolocation)return ng(new Error("nogeo"));
+ try{navigator.geolocation.getCurrentPosition(p=>ok(p.coords),e=>ng(e),{enableHighAccuracy:true,timeout:12000,maximumAge:60000})}catch(e){ng(e)}})}
+const dist=(a,b,c,d)=>{const R=6371e3,t=Math.PI/180,x=Math.sin((c-a)*t/2)**2+Math.cos(a*t)*Math.cos(c*t)*Math.sin((d-b)*t/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+/* OpenPOI API（https://docs.openpoiapi.com/）: キー不要・CORS可・qは店名/かな/住所にOR一致 */
+const API="https://api.openpoiapi.com/v1/search";
+const NOTFOOD=new Set(["grocery","convenience_store","retail_other","lodging","tourism","medical","education","public_facility","finance","service_other","station"]);
+const terms=f=>f.re.source.split("|").slice(0,6);
+async function openpoi(lat,lng,rad,f){const u=`${API}?q=${encodeURIComponent(terms(f).join(" "))}&center=${lng},${lat}&radius=${rad}&limit=100`;
+ const r=await fetch(u);if(!r.ok)throw new Error("openpoi "+r.status);return(await r.json()).results||[]}
+function match(e,f){return e.name&&!NOTFOOD.has(e.category)&&f.re.test(e.name+" "+(e.name_kana||""))}
+function head(f){return`<p class="small" style="margin:0">今日の昼は</p><p class="big">${esc(f.name)}</p>`}
+const RADS=[300,500,1000,2000,3000],rl=r=>r<1000?r+"m":r/1000+"km";
+const ls={get(k,d){try{const v=localStorage.getItem("hiru."+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("hiru."+k,JSON.stringify(v))}catch(e){}}};
+let loc={rad:ls.get("rad",1000),text:ls.get("place","")};
+async function geocode(q){const r=await fetch(`${API}?q=${encodeURIComponent(q)}&limit=8`);if(!r.ok)throw new Error("geo "+r.status);
+ const rs=((await r.json()).results||[]).map(x=>({lat:x.lat,lon:x.lng,name:x.name,display_name:[x.name,x.prefecture,x.city].filter(Boolean).join("・"),st:x.category==="station"}));
+ return rs.sort((a,b)=>b.st-a.st).slice(0,5)}
+/* 場所と半径を選ぶ画面 */
+function result(f,rk,msg){
+ card.innerHTML=`${head(f)}<p class="lead" style="margin-bottom:12px">どこで食べる？</p>
+ <button class="pri" id="here">現在地から探す</button>
+ <form id="pf" style="display:flex;gap:8px;margin-top:10px"><input id="place" type="search" enterkeyhint="search" placeholder="駅名・地名・住所で指定" value="${esc(loc.text)}" style="flex:1;min-height:52px;border-radius:14px;border:2px solid var(--line);background:light-dark(#fff,#3a221a);color:var(--txt);font:inherit;font-size:16px;padding:0 14px"><button class="sec" style="width:auto;padding:0 18px">探す</button></form>
+ <p class="small" style="margin:18px 0 6px">半径</p><div class="chips" id="rads" style="margin-top:0">${RADS.map(r=>`<button type="button" data-r="${r}" aria-pressed="${r===loc.rad}" style="${r===loc.rad?"background:var(--red);color:#fff;border-color:var(--red)":""}">${rl(r)}</button>`).join("")}</div>
+ <div id="pmsg">${msg?`<p class="small" style="margin-top:14px">${esc(msg)}</p>`:""}</div>
+ <button class="ghost" id="again" style="margin-top:auto">別の気分でやり直す</button>`;
+ card.querySelectorAll("#rads button").forEach(b=>b.onclick=()=>{loc.rad=+b.dataset.r;ls.set("rad",loc.rad);result(f,rk,msg)});
+ card.querySelector("#again").onclick=()=>{st=fresh();render()};
+ card.querySelector("#here").onclick=async()=>{card.querySelector("#pmsg").innerHTML=`<div class="spin"></div>`;
+  try{const c=await getPos();search(f,rk,c.latitude,c.longitude,"現在地",null)}
+  catch(e){fallback(f,rk,e&&e.code===1?"位置情報が許可されていません（この表示環境では使えないことがあります）。":"現在地を取得できませんでした。",null)}};
+ card.querySelector("#pf").onsubmit=async e=>{e.preventDefault();const t=card.querySelector("#place").value.trim();if(!t)return;loc.text=t;ls.set("place",t);
+  const pm=card.querySelector("#pmsg");pm.innerHTML=`<div class="spin"></div>`;let rs;
+  try{rs=await geocode(t)}catch(err){return fallback(f,rk,"地名から場所を調べられませんでした（この表示環境では外部データにつなげないことがあります）。",t)}
+  if(!rs.length){pm.innerHTML=`<p class="small" style="margin-top:14px">「${esc(t)}」が見つかりませんでした。駅名や住所で試してください。</p>`;return}
+  if(rs.length===1)return search(f,rk,+rs[0].lat,+rs[0].lon,t,t);
+  pm.innerHTML=`<p class="small" style="margin:14px 0 6px">どこのこと？</p><ul class="shops" style="margin:0">${rs.map((r,i)=>`<li style="padding:0"><button type="button" data-i="${i}" style="width:100%;text-align:left;background:none;color:var(--txt);padding:12px 16px;min-height:44px;font-size:15px">${esc(r.display_name)}</button></li>`).join("")}</ul>`;
+  pm.querySelectorAll("button").forEach(b=>b.onclick=()=>{const r=rs[+b.dataset.i];search(f,rk,+r.lat,+r.lon,r.name||t,t)})}}
+function fallback(f,rk,msg,place){const kw=f.q.split(" ")[0],q=place?`${kw} ${place}`:f.q;
+ card.innerHTML=`${head(f)}<p class="lead">${esc(msg)} 代わりにGoogleマップで探せます。</p>
+  <a class="pri" href="${gmap(q)}" target="_blank" rel="noopener">Googleマップで${place?"「"+esc(place)+"」周辺の":"近くの"}「${esc(kw)}」を探す</a>
+  <div class="row"><button class="sec" id="retry">場所を選び直す</button><button class="sec" id="again">やり直す</button></div>
+  <p class="small" style="margin-top:14px">${place?"Googleマップでその地名の周辺を検索します。":"Googleマップアプリが開き、現在地周辺を検索します。"}半径の指定はGoogleマップ側には渡せません。</p>`;
+ card.querySelector("#retry").onclick=()=>result(f,rk);card.querySelector("#again").onclick=()=>{st=fresh();render()}}
+async function search(f,rk,lat,lng,label,place){const rad=loc.rad;
+ card.innerHTML=`${head(f)}<p class="lead">${esc(label)}から半径${rl(rad)}を探しています…</p><div class="spin"></div>`;
+ let els,shops=[];
+ const gs=[f,...rk.map(x=>x[1]).filter(g=>g.i!==f.i).slice(0,3)],data={};
+ try{const all=await Promise.all(gs.map(g=>openpoi(lat,lng,rad,g)));gs.forEach((g,i)=>data[g.i]=all[i])}catch(e){return fallback(f,rk,"店舗データを取得できませんでした（この表示環境では外部データにつなげないことがあります）。",place)}
+ const seen=new Set(),id=e=>e.name+"@"+(+e.lat).toFixed(4)+","+(+e.lng).toFixed(4);
+ const pick=fx=>(data[fx.i]||[]).filter(e=>match(e,fx)).map(e=>({e,la:+e.lat,lo:+e.lng,d:dist(lat,lng,+e.lat,+e.lng),f:fx})).filter(s=>s.la&&s.d<=rad&&!seen.has(id(s.e))).sort((a,b)=>a.d-b.d);
+ shops=pick(f).slice(0,5);shops.forEach(s=>seen.add(id(s.e)));const main=shops.length;
+ for(const g of gs.slice(1)){if(shops.length>=5)break;const add=pick(g).slice(0,5-shops.length);add.forEach(s=>{s.alt=1;seen.add(id(s.e))});shops.push(...add)}
+ const wider=RADS.find(r=>r>rad);
+ const widen=wider?`<button class="sec" id="wide" style="margin-top:10px">半径を${rl(wider)}に広げる</button>`:"";
+ if(!shops.length){card.innerHTML=`${head(f)}<p class="lead">${esc(label)}から半径${rl(rad)}以内に、該当するお店のデータが見つかりませんでした。</p>${widen}
+  <a class="sec" style="margin-top:10px;background:var(--red);color:#fff" href="${gmap(place?f.q.split(" ")[0]+" "+place:f.q)}" target="_blank" rel="noopener">Googleマップで探す</a><button class="ghost" id="back">場所を選び直す</button>`;
+  card.querySelector("#back").onclick=()=>result(f,rk);if(wider)card.querySelector("#wide").onclick=()=>{loc.rad=wider;ls.set("rad",wider);search(f,rk,lat,lng,label,place)};return}
+ card.innerHTML=`${head(f)}<p class="lead">${esc(label)}から半径${rl(rad)}・近い順に${shops.length}件${main<shops.length?`（${esc(f.name.split("（")[0])}は${main}件、残りは次点の候補）`:""}</p>
+ <ul class="shops">${shops.map(s=>{const t=s.e,nm=t.name,ad=t.address||[t.prefecture,t.city].filter(Boolean).join("");
+  return`<li><h3>${esc(nm)}${s.alt?`<span class="tag">${esc(s.f.name.split("（")[0])}</span>`:""}</h3><p class="d">${Math.round(s.d)}m・徒歩約${Math.max(1,Math.round(s.d/80))}分${ad?"・"+esc(ad):""}</p>
+  <div class="l"><a class="g" href="${gmap(nm+" "+(ad||""))}" target="_blank" rel="noopener">Googleマップで見る</a><a class="w" href="https://www.google.com/maps/dir/?api=1&destination=${s.la},${s.lo}&travelmode=walking" target="_blank" rel="noopener">徒歩ルート</a></div></li>`}).join("")}</ul>
+ ${main<5?widen:""}
+ <a class="sec" style="margin-top:12px" href="${gmap(place?f.q.split(" ")[0]+" "+place:f.q)}" target="_blank" rel="noopener">Googleマップでもっと探す</a>
+ <button class="ghost" id="again" style="margin-top:6px">別の気分でやり直す</button>
+ <p class="small">出典: <a href="https://openpoiapi.com/attribution.html" target="_blank" rel="noopener" style="color:inherit">OpenPOI API</a>（各データ提供元のライセンスに従います）。店名にジャンル名を含む店を探すため漏れがあります。営業状況はGoogleマップで確認してください。</p>`;
+ if(wider&&main<5)card.querySelector("#wide").onclick=()=>{loc.rad=wider;ls.set("rad",wider);search(f,rk,lat,lng,label,place)};
+ card.querySelector("#again").onclick=()=>{st=fresh();render()}}
+
+document.getElementById("reset").onclick=()=>{st=fresh();render()};
+const start=d=>{st=d&&d.phase?d:fresh();if(st.phase==="result")st.phase="guess";render()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
